@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ============================================================
+       TIPOS SIMPLES NOMEADOS (reutilizáveis)
+       ============================================================ -->
+
+  <xs:simpleType name="cpfType">
+    <xs:annotation>
+      <xs:documentation>CPF sem pontuação: exatamente 11 dígitos.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{11}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="dataAAMMDDType">
+    <xs:annotation>
+      <xs:documentation>Data ISO 8601 (AAAA-MM-DD), padrao hospitalar brasileiro.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{4}-\d{2}-\d{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="dataAAMMDDOpcionalType">
+    <xs:annotation>
+      <xs:documentation>Data ISO 8601 ou string vazia (quando nao ha vencimento).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(\d{4}-\d{2}-\d{2})?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="horaHHMMSSType">
+    <xs:annotation>
+      <xs:documentation>Hora ISO 8601 (HH:MM:SS).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{2}:\d{2}:\d{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="versaoLayoutType">
+    <xs:annotation>
+      <xs:documentation>Versão do layout, ex: "01.00".</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="5"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="valorMonetarioType">
+    <xs:annotation>
+      <xs:documentation>Valor em reais: decimal não-negativo com 2 casas.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="statusFinanceiroEnum">
+    <xs:annotation>
+      <xs:documentation>Enumeração dos status financeiros possíveis.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="REGULAR"/>
+      <xs:enumeration value="PENDENTE"/>
+      <xs:enumeration value="BLOQUEADO"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="permiteAtendimentoType">
+    <xs:annotation>
+      <xs:documentation>S = sim, N = bloqueado, E = emergência.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="S"/>
+      <xs:enumeration value="N"/>
+      <xs:enumeration value="E"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="hashMD5Type">
+    <xs:annotation>
+      <xs:documentation>Hash MD5 em hexadecimal lowercase (32 caracteres).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-f0-9]{32}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ============================================================
+       TIPOS COMPLEXOS NOMEADOS
+       ============================================================ -->
+
+  <xs:complexType name="headerType">
+    <xs:annotation>
+      <xs:documentation>Cabeçalho do arquivo de status financeiro.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="data_geracao" type="dataAAMMDDType"/>
+      <xs:element name="hora_geracao" type="horaHHMMSSType"/>
+      <xs:element name="versao_layout" type="versaoLayoutType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="detalheType">
+    <xs:annotation>
+      <xs:documentation>Linha de detalhe: status financeiro de um paciente.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="cpf_paciente" type="cpfType"/>
+      <xs:element name="status_financeiro" type="statusFinanceiroEnum"/>
+      <xs:element name="qtd_pendencias" type="xs:nonNegativeInteger"/>
+      <xs:element name="valor_total_pendente" type="valorMonetarioType"/>
+      <xs:element name="data_vencimento_mais_antiga" type="dataAAMMDDOpcionalType"/>
+      <xs:element name="permite_atendimento" type="permiteAtendimentoType"/>
+      <xs:element name="observacao" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="detalhesType">
+    <xs:annotation>
+      <xs:documentation>Coleção de detalhes (1..N pacientes).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="detalhe" type="detalheType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="trailerType">
+    <xs:annotation>
+      <xs:documentation>Rodapé com totais e hash de integridade.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="total_detalhes" type="xs:nonNegativeInteger"/>
+      <xs:element name="soma_valor_total" type="valorMonetarioType"/>
+      <xs:element name="qtd_bloqueados" type="xs:nonNegativeInteger"/>
+      <xs:element name="qtd_regulares" type="xs:nonNegativeInteger"/>
+      <xs:element name="hash_controle" type="hashMD5Type"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="statusFinanceiroRootType">
+    <xs:annotation>
+      <xs:documentation>Estrutura raiz: header + detalhes + trailer.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="header" type="headerType"/>
+      <xs:element name="detalhes" type="detalhesType"/>
+      <xs:element name="trailer" type="trailerType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ============================================================
+       ELEMENTO RAIZ
+       ============================================================ -->
+
+  <xs:element name="status_financeiro" type="statusFinanceiroRootType"/>
+
+</xs:schema>

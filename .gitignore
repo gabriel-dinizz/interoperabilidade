@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Runtime output (XML store + benchmark artifacts)
+saida/
+
+# OS / editor
+.DS_Store
+.swift-module-cache/
+CLAUDE.local.md

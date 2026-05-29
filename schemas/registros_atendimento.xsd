@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ============================================================
+       TIPOS SIMPLES NOMEADOS (reutilizáveis)
+       ============================================================ -->
+
+  <xs:simpleType name="cpfType">
+    <xs:annotation>
+      <xs:documentation>CPF sem pontuação: exatamente 11 dígitos.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{11}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="dataAAMMDDType">
+    <xs:annotation>
+      <xs:documentation>Data ISO 8601 (AAAA-MM-DD), padrao hospitalar brasileiro.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{4}-\d{2}-\d{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="valorMonetarioType">
+    <xs:annotation>
+      <xs:documentation>Valor em reais: decimal não-negativo com 2 casas.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tipoAtendimentoType">
+    <xs:annotation>
+      <xs:documentation>Enumeração dos tipos de atendimento aceitos.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CONSULTA"/>
+      <xs:enumeration value="EXAME"/>
+      <xs:enumeration value="PROCEDIMENTO"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="formaPagamentoType">
+    <xs:annotation>
+      <xs:documentation>Enumeração das formas de pagamento aceitas.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CONVENIO"/>
+      <xs:enumeration value="PARTICULAR"/>
+      <xs:enumeration value="CORTESIA"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ============================================================
+       TIPOS COMPLEXOS NOMEADOS
+       ============================================================ -->
+
+  <xs:complexType name="registroType">
+    <xs:annotation>
+      <xs:documentation>Registro de um atendimento individual.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="id_atendimento" type="xs:string"/>
+      <xs:element name="nome_paciente" type="xs:string"/>
+      <xs:element name="cpf_paciente" type="cpfType"/>
+      <xs:element name="tipo_atendimento" type="tipoAtendimentoType"/>
+      <xs:element name="codigo_procedimento" type="xs:string"/>
+      <xs:element name="descricao_procedimento" type="xs:string"/>
+      <xs:element name="valor_consulta" type="valorMonetarioType"/>
+      <xs:element name="data_atendimento" type="dataAAMMDDType"/>
+      <xs:element name="forma_pagamento" type="formaPagamentoType"/>
+      <xs:element name="codigo_convenio" type="xs:string"/>
+      <xs:element name="numero_carteirinha" type="xs:string"/>
+      <xs:element name="observacao" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="registrosAtendimentoRootType">
+    <xs:annotation>
+      <xs:documentation>Estrutura raiz: coleção de registros de atendimento.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="registro" type="registroType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ============================================================
+       ELEMENTO RAIZ
+       ============================================================ -->
+
+  <xs:element name="registros_atendimento" type="registrosAtendimentoRootType"/>
+
+</xs:schema>

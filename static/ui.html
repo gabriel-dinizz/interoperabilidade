@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema Financeiro - REST/XML</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-alt: #f5f5f5;
+      --text: #111111;
+      --muted: #6b6b6b;
+      --line: #e5e5e5;
+      --line-strong: #111111;
+      --primary: #111111;
+      --primary-dark: #000000;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .topbar {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 4px; font-size: 22px; line-height: 1.2; }
+    h2 { margin-bottom: 12px; font-size: 16px; }
+    p  { color: var(--muted); line-height: 1.5; margin-bottom: 0; font-size: 13px; }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    input, select {
+      height: 38px;
+      border: 1px solid var(--text);
+      border-radius: 0;
+      background: #fff;
+      color: var(--text);
+      padding: 0 10px;
+      font: inherit;
+    }
+
+    input[type="checkbox"] {
+      height: 16px;
+      width: 16px;
+      padding: 0;
+    }
+
+    input:focus, select:focus, button:focus {
+      outline: 2px solid #111;
+      outline-offset: 2px;
+    }
+
+    button {
+      height: 38px;
+      border: 1px solid var(--text);
+      border-radius: 0;
+      background: var(--text);
+      color: #fff;
+      padding: 0 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #fff; color: var(--text); }
+
+    .auth {
+      display: grid;
+      grid-template-columns: auto minmax(180px, 240px);
+      gap: 8px;
+      align-items: center;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      padding: 22px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-header h2 { margin: 0; }
+    .panel-header .step {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 2px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .flow div {
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .flow strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .flow span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 920px) {
+      .metric-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .progress {
+      margin-top: 14px;
+      height: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--text);
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-bar {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 0%;
+      background: var(--text);
+      transition: width 200ms linear;
+    }
+    .progress-label {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled:hover { background: var(--text); color: #fff; }
+
+    .composition {
+      margin-top: 18px;
+    }
+    .composition h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px;
+    }
+    .comp-row {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .comp-label { font-weight: 700; }
+    .comp-bar {
+      display: flex;
+      height: 22px;
+      border: 1px solid var(--text);
+      background: #fff;
+    }
+    .comp-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff;
+      background: var(--text);
+      border-right: 1px solid #fff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .comp-seg:last-child { border-right: 0; }
+    .comp-seg.alt  { background: #555; }
+    .comp-seg.alt2 { background: #aaa; color: var(--text); }
+    .comp-legend {
+      display: flex;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .comp-legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      vertical-align: middle;
+      background: var(--text);
+    }
+    .comp-legend .leg-alt::before  { background: #555; }
+    .comp-legend .leg-alt2::before { background: #aaa; }
+
+    .metric {
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: #fff;
+      padding: 14px;
+      min-height: 78px;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 20px;
+      line-height: 1.15;
+      margin-bottom: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #fff;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 2px solid var(--line-strong);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 0;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--text);
+    }
+    .pill.ok  { background: #fff; color: var(--text); }
+    .pill.ok::before  { content: "\2713\00a0"; }
+    .pill.bad { background: var(--text); color: #fff; }
+    .pill.bad::before { content: "\2715\00a0"; }
+
+    .result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 0;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--line);
+      background: var(--surface-alt);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .result.empty { color: var(--muted); }
+    .result.ok    { border-color: var(--line-strong); border-left-color: var(--text); background: #fff; }
+    .result.bad   { border-color: var(--line-strong); border-left-color: var(--text); background: var(--text); color: #fff; }
+    .result.bad .muted { color: #cccccc; }
+    .result.bad a, .result.bad code { color: #fff; }
+    .result.bad code { background: rgba(255,255,255,0.15); }
+    .result.bad .pill { background: #fff; color: var(--text); border-color: #fff; }
+    .result.bad .pill::before { content: "\2715\00a0"; }
+
+    .result ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+
+    .result code {
+      background: rgba(15, 23, 42, 0.06);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    @media (max-width: 920px) {
+      .topbar, .flow, .metric-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .auth { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Sistema Financeiro &middot; REST/XML</h1>
+        <p>Demonstracao academica: o Atendimento chama o Financeiro por REST (JSON no fio); o Financeiro guarda tudo em XML. Tres capacidades: Receber, Enviar e Benchmark.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel flow" aria-label="Fluxo conceitual">
+      <div><strong>1. Receber paciente</strong><span>POST /api/pacientes &middot; vira XML em saida/.</span></div>
+      <div><strong>2. Enviar status</strong><span>GET status-financeiro &middot; le o XML e responde JSON.</span></div>
+      <div><strong>3. Receber atendimento</strong><span>POST /api/atendimentos &middot; faturamento em XML.</span></div>
+      <div><strong>4. Benchmark</strong><span>Mede geracao, leitura e validacao XML.</span></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="step">Receber</span>
+        <h2>Novo paciente &middot; POST /api/pacientes</h2>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        O Atendimento avisa que cadastrou um paciente. O Financeiro persiste em <code>saida/pacientes.xml</code> com status inicial REGULAR. Idempotente: reenviar o mesmo CPF responde 200 sem erro.
+      </p>
+      <div class="form-row">
+        <div class="field"><label for="pCpf">CPF</label><input id="pCpf" value="06156977392"></div>
+        <div class="field" style="grid-column: span 2;"><label for="pNome">Nome</label><input id="pNome" value="JOAO AIRTON GOMES DE SOUSA"></div>
+        <div></div>
+      </div>
+      <div class="form-row" style="margin-top:12px;">
+        <div class="field"><label for="pNasc">Data nasc.</label><input id="pNasc" value="1990-05-15"></div>
+        <div class="field"><label for="pTel">Telefone</label><input id="pTel" value="47999999999"></div>
+        <div class="field"><label for="pEmail">Email</label><input id="pEmail" value="joao@email.com"></div>
+        <button id="btnPaciente">Enviar</button>
+      </div>
+      <div id="pacienteResult" class="result empty">Preencha os dados e envie.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="step">Enviar</span>
+        <h2>Status financeiro &middot; GET /api/pacientes/{cpf}/status-financeiro</h2>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        Chamado enquanto o usuario digita o CPF na abertura do atendimento. O Financeiro le o XML e devolve o status. Se nao existir, responde 404 com <code>{ "erro": "Paciente nao encontrado" }</code>.
+      </p>
+      <div class="form-row">
+        <div class="field" style="grid-column: span 3;"><label for="sCpf">CPF</label><input id="sCpf" value="06156977392"></div>
+        <button id="btnStatus">Consultar</button>
+      </div>
+      <div id="statusResult" class="result empty">Aguardando consulta.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="step">Receber</span>
+        <h2>Finalizacao de atendimento &middot; POST /api/atendimentos</h2>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        Ao encerrar um atendimento, o Atendimento envia os dados para faturamento. O Financeiro persiste em <code>saida/faturamento.xml</code>.
+      </p>
+      <div class="form-row">
+        <div class="field"><label for="aId">ID atendimento</label><input id="aId" type="number" value="18"></div>
+        <div class="field"><label for="aCpf">CPF paciente</label><input id="aCpf" value="06156977392"></div>
+        <div class="field"><label for="aData">Data atendimento</label><input id="aData" value="2026-05-28"></div>
+        <div></div>
+      </div>
+      <div class="form-row" style="margin-top:12px;">
+        <div class="field"><label for="aTipo">Tipo</label>
+          <select id="aTipo"><option>CONSULTA</option><option>EXAME</option><option>PROCEDIMENTO</option></select>
+        </div>
+        <div class="field"><label for="aCid">CID</label><input id="aCid" value="I10"></div>
+        <div class="field"><label for="aTuss">Codigo TUSS</label><input id="aTuss" value="30601039"></div>
+        <div></div>
+      </div>
+      <div class="form-row" style="margin-top:12px;">
+        <div class="field"><label for="aConv">Convenio</label>
+          <select id="aConv"><option>PARTICULAR</option><option>CONVENIO</option><option>CORTESIA</option></select>
+        </div>
+        <div class="field"><label for="aCart">Carteirinha</label><input id="aCart" value=""></div>
+        <div class="field"><label for="aQtdMed">Qtd. medicamentos</label><input id="aQtdMed" type="number" value="1"></div>
+        <div class="field"><label for="aValor">Valor total</label><input id="aValor" type="number" step="0.01" value="180.00"></div>
+      </div>
+      <div style="margin-top:12px; text-align:right;"><button id="btnAtendimento">Finalizar</button></div>
+      <div id="atendimentoResult" class="result empty">Aguardando finalizacao.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="step">Benchmark</span>
+        <h2>Desempenho XML</h2>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        Mede no servidor (<code>perf_counter</code>) tempo de geracao, leitura e validacao para os dois layouts XML. Esta e a evidencia central da apresentacao.
+      </p>
+      <div class="form-row">
+        <div class="field">
+          <label for="bnPacientes">Pacientes (status)</label>
+          <input id="bnPacientes" type="number" min="1" max="100000" value="100">
+        </div>
+        <div class="field">
+          <label for="bnRegistros">Registros (atendimento)</label>
+          <input id="bnRegistros" type="number" min="1" max="100000" value="100">
+        </div>
+        <div class="field">
+          <label for="bnRep">Repeticoes</label>
+          <input id="bnRep" type="number" min="1" max="10" value="3">
+        </div>
+        <button id="btnBenchmark">Rodar benchmark</button>
+      </div>
+
+      <div id="benchmarkProgress" style="display:none;">
+        <div class="progress"><div class="progress-bar" id="benchmarkBar"></div></div>
+        <div class="progress-label" id="benchmarkLabel">medindo...</div>
+      </div>
+
+      <div id="benchmarkArea" style="display: none; margin-top: 18px;">
+        <div class="metric-grid">
+          <div class="metric"><b id="mTotalMs">-</b><span>tempo total</span></div>
+          <div class="metric"><b id="mSize">-</b><span>tamanho total</span></div>
+          <div class="metric"><b id="mThr">-</b><span>throughput medio (reg/s)</span></div>
+          <div class="metric"><b id="mBytesPerRec">-</b><span>bytes / registro (medio)</span></div>
+          <div class="metric"><b id="mRecords">-</b><span>registros processados</span></div>
+        </div>
+
+        <div class="table-wrap" id="benchmarkTable"></div>
+
+        <div class="composition" id="benchmarkComp" style="display:none;">
+          <h3>Composicao do tempo por layout</h3>
+          <div id="compRows"></div>
+          <div class="comp-legend">
+            <span>geracao</span>
+            <span class="leg-alt">leitura</span>
+            <span class="leg-alt2">validacao</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="step">Comparativo</span>
+        <h2>XML vs JSON vs CSV &middot; criterios comparativos</h2>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        O <b>mesmo dataset</b> serializado nos tres formatos. Mede velocidade, consumo de dados (bruto e gzip), overhead estrutural e throughput; e roda testes de vulnerabilidade e de dificuldade de debug.
+      </p>
+      <div class="form-row">
+        <div class="field"><label for="cmpQtd">Registros</label><input id="cmpQtd" type="number" min="1" max="200000" value="2000"></div>
+        <div class="field"><label for="cmpRep">Repeticoes</label><input id="cmpRep" type="number" min="1" max="50" value="5"></div>
+        <div></div>
+        <button id="btnComparativo">Comparar desempenho</button>
+      </div>
+      <div class="check-row" style="gap:10px; margin-top:12px;">
+        <button id="btnCmpSeg" style="background:#fff;color:#111;">Vulnerabilidade</button>
+        <button id="btnCmpDebug" style="background:#fff;color:#111;">Dificuldade de debug</button>
+      </div>
+      <div id="cmpResult" class="result empty">Rode a comparacao para ver tempo, bytes e overhead por formato.</div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const fmtMs = (v) => `${Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ms`;
+    const fmtNum = (v, d = 2) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: d });
+    const fmtReal = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const fmtBytes = (b) => {
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / 1024 / 1024).toFixed(2)} MB`;
+    };
+
+    async function call(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+      const res = await fetch(path, { ...options, headers });
+      const ct = res.headers.get("content-type") || "";
+      const body = ct.includes("application/json") ? await res.json() : await res.text();
+      return { ok: res.ok, status: res.status, body };
+    }
+
+    function setResult(el, kind, html) {
+      el.className = `result ${kind}`;
+      el.innerHTML = html;
+    }
+
+    // ─── Receber: novo paciente ──────────────────────────────────────────────
+    async function enviarPaciente() {
+      const payload = {
+        cpf: $("pCpf").value.trim(),
+        nome: $("pNome").value.trim(),
+        data_nasc: $("pNasc").value.trim() || null,
+        telefone: $("pTel").value.trim() || null,
+        email: $("pEmail").value.trim() || null,
+      };
+      const { ok, status, body } = await call("/api/pacientes", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      if (!ok) {
+        setResult($("pacienteResult"), "bad", `Erro ${status}: ${JSON.stringify(body)}`);
+        return;
+      }
+      $("sCpf").value = payload.cpf;
+      $("aCpf").value = payload.cpf;
+      setResult($("pacienteResult"), "ok", `
+        <b>Resposta:</b> <span class="pill ok">${body.mensagem}</span><br>
+        <span class="muted">CPF <code>${payload.cpf}</code> persistido em <code>saida/pacientes.xml</code> com status inicial REGULAR.</span>
+      `);
+    }
+
+    // ─── Enviar: status financeiro ────────────────────────────────────────────
+    const PERMITE = {
+      S: { pill: "ok",  txt: "abre qualquer atendimento" },
+      E: { pill: "",    txt: "so EMERGENCIA" },
+      N: { pill: "bad", txt: "bloqueia qualquer atendimento" },
+    };
+
+    async function consultarStatus() {
+      const cpf = $("sCpf").value.trim();
+      const { ok, status, body } = await call(`/api/pacientes/${encodeURIComponent(cpf)}/status-financeiro`);
+      if (status === 404) {
+        setResult($("statusResult"), "bad", `
+          <b>Resposta:</b> <span class="pill bad">404</span><br>
+          <span class="muted">${body.erro || "Paciente nao encontrado"} &middot; CPF <code>${cpf}</code></span>
+        `);
+        return;
+      }
+      if (!ok) {
+        setResult($("statusResult"), "bad", `Erro ${status}: ${JSON.stringify(body)}`);
+        return;
+      }
+      const p = PERMITE[body.permite_atendimento] || { pill: "", txt: body.permite_atendimento };
+      setResult($("statusResult"), "ok", `
+        <b>Status:</b> <span class="pill ok">${body.status_financeiro}</span>
+        &middot; permite_atendimento <span class="pill ${p.pill}">${body.permite_atendimento}</span>
+        <span class="muted">(${p.txt})</span>
+        <div class="metric-grid" style="grid-template-columns: repeat(4, minmax(0,1fr)); margin-top:14px;">
+          <div class="metric"><b>${body.cpf_paciente}</b><span>CPF</span></div>
+          <div class="metric"><b>${body.qtd_pendencias}</b><span>pendencias</span></div>
+          <div class="metric"><b>${fmtReal(body.valor_total_pendente)}</b><span>valor pendente</span></div>
+          <div class="metric"><b style="font-size:13px;">${body.observacao}</b><span>observacao</span></div>
+        </div>
+      `);
+    }
+
+    // ─── Receber: finalizacao de atendimento ──────────────────────────────────
+    async function finalizarAtendimento() {
+      const payload = {
+        id_atendimento: Number($("aId").value || 0),
+        cpf_paciente: $("aCpf").value.trim(),
+        data_atendimento: $("aData").value.trim(),
+        tipo_atendimento: $("aTipo").value,
+        cid: $("aCid").value.trim(),
+        codigo_tuss: $("aTuss").value.trim(),
+        convenio: $("aConv").value,
+        carteirinha: $("aCart").value.trim(),
+        qtd_medicamentos: Number($("aQtdMed").value || 0),
+        valor_total: Number($("aValor").value || 0),
+      };
+      const { ok, status, body } = await call("/api/atendimentos", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      if (!ok) {
+        setResult($("atendimentoResult"), "bad", `Erro ${status}: ${JSON.stringify(body)}`);
+        return;
+      }
+      setResult($("atendimentoResult"), "ok", `
+        <b>Resposta:</b> <span class="pill ok">${body.mensagem}</span><br>
+        <span class="muted">Atendimento <code>${body.id_atendimento}</code> (${fmtReal(payload.valor_total)}) gravado em <code>saida/faturamento.xml</code>.</span>
+      `);
+    }
+
+    // ─── Benchmark ─────────────────────────────────────────────────────────────
+    function startProgress() {
+      const wrap = $("benchmarkProgress");
+      const bar = $("benchmarkBar");
+      const label = $("benchmarkLabel");
+      wrap.style.display = "block";
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+      void bar.offsetWidth;
+      bar.style.transition = "width 1400ms cubic-bezier(.22,.61,.36,1)";
+      requestAnimationFrame(() => { bar.style.width = "88%"; });
+      label.textContent = "medindo geracao, leitura e validacao...";
+    }
+
+    function finishProgress() {
+      const bar = $("benchmarkBar");
+      const wrap = $("benchmarkProgress");
+      const label = $("benchmarkLabel");
+      bar.style.transition = "width 220ms ease-out";
+      bar.style.width = "100%";
+      label.textContent = "medicao concluida";
+      setTimeout(() => { wrap.style.display = "none"; }, 450);
+    }
+
+    async function benchmark() {
+      const btn = $("btnBenchmark");
+      btn.disabled = true;
+      $("benchmarkArea").style.display = "none";
+      startProgress();
+
+      const payload = {
+        qtd_pacientes: Number($("bnPacientes").value || 100),
+        qtd_registros: Number($("bnRegistros").value || 100),
+        repeticoes: Number($("bnRep").value || 3),
+        preservar_arquivos: false,
+      };
+
+      const minDelay = new Promise((r) => setTimeout(r, 1500));
+      let res;
+      try {
+        [res] = await Promise.all([
+          call("/api/benchmark", { method: "POST", body: JSON.stringify(payload) }),
+          minDelay,
+        ]);
+      } catch (e) {
+        btn.disabled = false;
+        $("benchmarkProgress").style.display = "none";
+        alert(`Falha no benchmark: ${e}`);
+        return;
+      } finally {
+        btn.disabled = false;
+      }
+
+      if (!res.ok) {
+        $("benchmarkProgress").style.display = "none";
+        alert(`Falha no benchmark: ${res.status} ${JSON.stringify(res.body)}`);
+        return;
+      }
+      const data = res.body;
+
+      const valid = data.resumos.every((r) => r.valido);
+      const totalRecords = data.resumos.reduce(
+        (s, r) => s + r.registros_por_repeticao * r.repeticoes, 0
+      );
+      const avgThr = data.resumos.length
+        ? data.resumos.reduce((s, r) => s + r.throughput_medio_registros_s, 0) / data.resumos.length
+        : 0;
+      const avgBytesPerRec = data.resumos.length
+        ? data.resumos.reduce(
+            (s, r) => s + (r.registros_por_repeticao
+              ? r.tamanho_medio_bytes / r.registros_por_repeticao
+              : 0), 0) / data.resumos.length
+        : 0;
+
+      $("mTotalMs").textContent = fmtMs(data.total_ms);
+      $("mSize").textContent = fmtBytes(data.tamanho_total_bytes);
+      $("mThr").textContent = fmtNum(avgThr, 0);
+      $("mBytesPerRec").textContent = `${fmtNum(avgBytesPerRec, 1)} B`;
+      $("mRecords").innerHTML = `${fmtNum(totalRecords, 0)}<br><span style="font-size:11px;color:var(--muted);font-weight:600;">${valid ? '<span class="pill ok">validos</span>' : '<span class="pill bad">com erros</span>'}</span>`;
+
+      const rows = data.resumos.map((r) => {
+        const bytesPerRec = r.registros_por_repeticao ? r.tamanho_medio_bytes / r.registros_por_repeticao : 0;
+        const usPerRec = r.registros_por_repeticao ? (r.total_ms_medio * 1000) / r.registros_por_repeticao : 0;
+        return `
+          <tr>
+            <td><b>${r.layout}</b></td>
+            <td>${fmtNum(r.registros_por_repeticao, 0)}</td>
+            <td>${fmtBytes(r.tamanho_medio_bytes)}</td>
+            <td>${fmtNum(bytesPerRec, 1)} B</td>
+            <td>${fmtMs(r.gerar_ms_medio)}</td>
+            <td>${fmtMs(r.ler_ms_medio)}</td>
+            <td>${fmtMs(r.validar_ms_medio)}</td>
+            <td>${fmtMs(r.total_ms_medio)}</td>
+            <td>${fmtNum(usPerRec, 1)} us</td>
+            <td>${fmtNum(r.throughput_medio_registros_s, 0)}</td>
+            <td>${r.valido ? '<span class="pill ok">valido</span>' : '<span class="pill bad">erro</span>'}</td>
+          </tr>
+        `;
+      }).join("");
+
+      $("benchmarkTable").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Layout</th>
+              <th>Registros</th>
+              <th>Tamanho medio</th>
+              <th>Bytes/reg</th>
+              <th>Geracao</th>
+              <th>Leitura</th>
+              <th>Validacao</th>
+              <th>Total medio</th>
+              <th>us/reg</th>
+              <th>Reg/s</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      const compRows = data.resumos.map((r) => {
+        const total = r.gerar_ms_medio + r.ler_ms_medio + r.validar_ms_medio;
+        const pct = (v) => total > 0 ? (v / total * 100) : 0;
+        const pg = pct(r.gerar_ms_medio);
+        const pl = pct(r.ler_ms_medio);
+        const pv = pct(r.validar_ms_medio);
+        return `
+          <div class="comp-row">
+            <div class="comp-label">${r.layout}</div>
+            <div class="comp-bar">
+              <div class="comp-seg"      style="width:${pg}%" title="geracao">${pg >= 10 ? pg.toFixed(0) + "%" : ""}</div>
+              <div class="comp-seg alt"  style="width:${pl}%" title="leitura">${pl >= 10 ? pl.toFixed(0) + "%" : ""}</div>
+              <div class="comp-seg alt2" style="width:${pv}%" title="validacao">${pv >= 10 ? pv.toFixed(0) + "%" : ""}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      $("compRows").innerHTML = compRows;
+      $("benchmarkComp").style.display = "block";
+
+      finishProgress();
+      $("benchmarkArea").style.display = "block";
+    }
+
+    function bind(id, fn, resultId) {
+      $(id).addEventListener("click", async () => {
+        try { await fn(); }
+        catch (e) {
+          if (resultId) setResult($(resultId), "bad", `Erro: ${e}`);
+        }
+      });
+    }
+
+    bind("btnPaciente", enviarPaciente, "pacienteResult");
+    bind("btnStatus", consultarStatus, "statusResult");
+    bind("btnAtendimento", finalizarAtendimento, "atendimentoResult");
+    bind("btnBenchmark", benchmark);
+
+    // ─── Comparativo de formatos ────────────────────────────────────────────
+    const cmpWinner = (rows, key, menor = true) => {
+      const vals = rows.map((r) => r[key]);
+      return menor ? Math.min(...vals) : Math.max(...vals);
+    };
+
+    async function comparativo() {
+      const payload = {
+        qtd_registros: Number($("cmpQtd").value || 1000),
+        repeticoes: Number($("cmpRep").value || 5),
+      };
+      setResult($("cmpResult"), "ok", '<span class="muted">medindo os tres formatos...</span>');
+      const { ok, status, body } = await call("/api/comparativo/benchmark", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      if (!ok) { setResult($("cmpResult"), "bad", `Erro ${status}: ${JSON.stringify(body)}`); return; }
+
+      const r = body.resultados;
+      const minTam = cmpWinner(r, "tamanho_bytes");
+      const minOver = cmpWinner(r, "overhead_pct");
+      const minTotal = cmpWinner(r, "total_ms_medio");
+      const maxThr = cmpWinner(r, "throughput_registros_s", false);
+      const mark = (v, best) => v === best ? ' <span class="pill ok">melhor</span>' : "";
+
+      const rows = r.map((f) => `
+        <tr>
+          <td><b>${f.formato.toUpperCase()}</b></td>
+          <td>${fmtBytes(f.tamanho_bytes)}${mark(f.tamanho_bytes, minTam)}</td>
+          <td>${fmtBytes(f.tamanho_gzip_bytes)} <span class="muted">(-${f.compressao_pct}%)</span></td>
+          <td>${f.bytes_por_registro} B</td>
+          <td>${f.overhead_pct}%${mark(f.overhead_pct, minOver)}</td>
+          <td>${fmtMs(f.serializar_ms_medio)}</td>
+          <td>${fmtMs(f.parsear_ms_medio)}</td>
+          <td>${fmtMs(f.total_ms_medio)}${mark(f.total_ms_medio, minTotal)}</td>
+          <td>${fmtNum(f.throughput_registros_s, 0)}${mark(f.throughput_registros_s, maxThr)}</td>
+        </tr>
+      `).join("");
+
+      setResult($("cmpResult"), "ok", `
+        <b>${fmtNum(body.qtd_registros, 0)} registros</b> &middot; ${body.repeticoes} repeticoes &middot; dado util: ${fmtBytes(body.bytes_de_dado_util)}
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr>
+              <th>Formato</th><th>Tamanho</th><th>Gzip</th><th>Bytes/reg</th>
+              <th>Overhead</th><th>Serializar</th><th>Parsear</th><th>Total</th><th>Reg/s</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top:10px;">Overhead = bytes de sintaxe (tags/chaves/virgulas) sobre o total. Apos gzip os tamanhos convergem.</p>
+      `);
+    }
+
+    async function comparativoSeg() {
+      setResult($("cmpResult"), "ok", '<span class="muted">rodando testes de vulnerabilidade...</span>');
+      const { ok, body } = await call("/api/comparativo/seguranca");
+      if (!ok) { setResult($("cmpResult"), "bad", `Erro: ${JSON.stringify(body)}`); return; }
+      const rows = body.testes.map((t) => `
+        <tr>
+          <td><b>${t.formato.toUpperCase()}</b></td>
+          <td>${t.ataque}</td>
+          <td>${t.bloqueado ? '<span class="pill ok">resistente</span>' : '<span class="pill bad">vulneravel</span>'}</td>
+          <td class="muted">${t.detalhe}</td>
+        </tr>
+      `).join("");
+      setResult($("cmpResult"), "ok", `
+        <b>Vulnerabilidade por formato</b>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Formato</th><th>Ataque</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    async function comparativoDebug() {
+      setResult($("cmpResult"), "ok", '<span class="muted">injetando o mesmo erro nos tres formatos...</span>');
+      const { ok, body } = await call("/api/comparativo/debug");
+      if (!ok) { setResult($("cmpResult"), "bad", `Erro: ${JSON.stringify(body)}`); return; }
+      const rows = body.casos.map((c) => `
+        <tr>
+          <td><b>${c.formato.toUpperCase()}</b></td>
+          <td>${c.aponta_local ? '<span class="pill ok">aponta o local</span>' : '<span class="pill bad">sem localizacao</span>'}</td>
+          <td><code>${c.mensagem}</code></td>
+          <td class="muted">${c.comentario}</td>
+        </tr>
+      `).join("");
+      setResult($("cmpResult"), "ok", `
+        <b>Erro injetado:</b> <code>${body.erro_injetado}</code>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Formato</th><th>Diagnostico</th><th>Mensagem</th><th>Comentario</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    bind("btnComparativo", comparativo, "cmpResult");
+    bind("btnCmpSeg", comparativoSeg, "cmpResult");
+    bind("btnCmpDebug", comparativoDebug, "cmpResult");
+  </script>
+</body>
+</html>
