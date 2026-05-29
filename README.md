@@ -20,7 +20,8 @@ e persistido em XML (`saida/pacientes.xml`, `saida/faturamento.xml`).
 ## Como executar
 
 ```bash
-cd /Users/gabrieldiniz/workspace/interoperabilidade/demo/xml
+git clone https://github.com/gabriel-dinizz/interoperabilidade.git
+cd interoperabilidade
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m uvicorn api:app --port 8000
@@ -31,10 +32,12 @@ python3 -m venv .venv
 - OpenAPI: http://localhost:8000/openapi.json
 - Health: http://localhost:8000/health
 
-Para expor na VPN, suba ouvindo em todas as interfaces:
+Para expor na VPN (para o Sistema de Atendimento chamar este servico), suba
+ouvindo em todas as interfaces e divulgue o IP da sua VPN:
 
 ```bash
 .venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000
+# os peers apontam FINANCEIRO_BASE_URL para http://<seu-ip-vpn>:8000
 ```
 
 ## Contrato (visao do Atendimento)
@@ -90,6 +93,8 @@ curl http://localhost:8000/api/pacientes/06156977392/status-financeiro
 | Persistencia XML | `armazenamento.py` (`saida/pacientes.xml`, `saida/faturamento.xml`) |
 | Auditoria | `governanca.py` (`X-Request-Id` + log) |
 | Pipeline XML do benchmark | `gerador.py`, `leitor.py`, `validador.py`, `modelos.py` |
+| Dados ficticios | `_dados_ficticios.py` |
+| Comparativo de formatos | `comparativo.py` (router `/api/comparativo`) |
 | Contrato XML (XSD) | `schemas/` |
 | UI academica | `static/ui.html` |
 | Saida (runtime, gitignored) | `saida/` |
