@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="FinanceiroService"
+    targetNamespace="http://financeiro.interoperabilidade/soap"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://financeiro.interoperabilidade/soap">
+
+  <!-- ============ TYPES: contratos XSD das 5 operacoes ============ -->
+  <wsdl:types>
+    <xs:schema targetNamespace="http://financeiro.interoperabilidade/soap"
+               elementFormDefault="qualified">
+
+      <xs:element name="cadastrarPaciente">
+        <xs:complexType><xs:sequence>
+          <xs:element name="cpf" type="xs:string"/>
+          <xs:element name="nome" type="xs:string"/>
+          <xs:element name="data_nasc" type="xs:string" minOccurs="0"/>
+          <xs:element name="telefone" type="xs:string" minOccurs="0"/>
+          <xs:element name="email" type="xs:string" minOccurs="0"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="cadastrarPacienteResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="mensagem" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+
+      <xs:element name="registrarAtendimento">
+        <xs:complexType><xs:sequence>
+          <xs:element name="id_atendimento" type="xs:int"/>
+          <xs:element name="cpf_paciente" type="xs:string"/>
+          <xs:element name="data_atendimento" type="xs:string"/>
+          <xs:element name="tipo_atendimento" type="xs:string"/>
+          <xs:element name="cid" type="xs:string" minOccurs="0"/>
+          <xs:element name="codigo_tuss" type="xs:string" minOccurs="0"/>
+          <xs:element name="convenio" type="xs:string" minOccurs="0"/>
+          <xs:element name="carteirinha" type="xs:string" minOccurs="0"/>
+          <xs:element name="qtd_medicamentos" type="xs:int" minOccurs="0"/>
+          <xs:element name="valor_total" type="xs:decimal" minOccurs="0"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="registrarAtendimentoResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="mensagem" type="xs:string"/>
+          <xs:element name="id_atendimento" type="xs:int"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+
+      <xs:element name="consultarStatusFinanceiro">
+        <xs:complexType><xs:sequence>
+          <xs:element name="cpf" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="consultarStatusFinanceiroResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="cpf_paciente" type="xs:string"/>
+          <xs:element name="status_financeiro" type="xs:string"/>
+          <xs:element name="permite_atendimento" type="xs:string"/>
+          <xs:element name="qtd_pendencias" type="xs:int"/>
+          <xs:element name="valor_total_pendente" type="xs:decimal"/>
+          <xs:element name="observacao" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+
+      <xs:element name="atualizarStatusFinanceiro">
+        <xs:complexType><xs:sequence>
+          <xs:element name="cpf" type="xs:string"/>
+          <xs:element name="status_financeiro" type="xs:string"/>
+          <xs:element name="qtd_pendencias" type="xs:int"/>
+          <xs:element name="valor_total_pendente" type="xs:decimal"/>
+          <xs:element name="observacao" type="xs:string"/>
+          <xs:element name="permite_atendimento" type="xs:string" minOccurs="0"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="atualizarStatusFinanceiroResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="mensagem" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+
+      <xs:element name="consultarFaturamento">
+        <xs:complexType><xs:sequence>
+          <xs:element name="cpf" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+      <xs:element name="consultarFaturamentoResponse">
+        <xs:complexType><xs:sequence>
+          <xs:element name="atendimento" minOccurs="0" maxOccurs="unbounded">
+            <xs:complexType><xs:sequence>
+              <xs:element name="id_atendimento" type="xs:string"/>
+              <xs:element name="cpf_paciente" type="xs:string"/>
+              <xs:element name="data_atendimento" type="xs:string"/>
+              <xs:element name="tipo_atendimento" type="xs:string"/>
+              <xs:element name="cid" type="xs:string" minOccurs="0"/>
+              <xs:element name="codigo_tuss" type="xs:string" minOccurs="0"/>
+              <xs:element name="convenio" type="xs:string" minOccurs="0"/>
+              <xs:element name="carteirinha" type="xs:string" minOccurs="0"/>
+              <xs:element name="qtd_medicamentos" type="xs:string" minOccurs="0"/>
+              <xs:element name="valor_total" type="xs:string" minOccurs="0"/>
+            </xs:sequence></xs:complexType>
+          </xs:element>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+
+  <!-- ============ MESSAGES ============ -->
+  <wsdl:message name="cadastrarPacienteIn"><wsdl:part name="parameters" element="tns:cadastrarPaciente"/></wsdl:message>
+  <wsdl:message name="cadastrarPacienteOut"><wsdl:part name="parameters" element="tns:cadastrarPacienteResponse"/></wsdl:message>
+  <wsdl:message name="registrarAtendimentoIn"><wsdl:part name="parameters" element="tns:registrarAtendimento"/></wsdl:message>
+  <wsdl:message name="registrarAtendimentoOut"><wsdl:part name="parameters" element="tns:registrarAtendimentoResponse"/></wsdl:message>
+  <wsdl:message name="consultarStatusFinanceiroIn"><wsdl:part name="parameters" element="tns:consultarStatusFinanceiro"/></wsdl:message>
+  <wsdl:message name="consultarStatusFinanceiroOut"><wsdl:part name="parameters" element="tns:consultarStatusFinanceiroResponse"/></wsdl:message>
+  <wsdl:message name="atualizarStatusFinanceiroIn"><wsdl:part name="parameters" element="tns:atualizarStatusFinanceiro"/></wsdl:message>
+  <wsdl:message name="atualizarStatusFinanceiroOut"><wsdl:part name="parameters" element="tns:atualizarStatusFinanceiroResponse"/></wsdl:message>
+  <wsdl:message name="consultarFaturamentoIn"><wsdl:part name="parameters" element="tns:consultarFaturamento"/></wsdl:message>
+  <wsdl:message name="consultarFaturamentoOut"><wsdl:part name="parameters" element="tns:consultarFaturamentoResponse"/></wsdl:message>
+
+  <!-- ============ PORTTYPE: as 5 operacoes ============ -->
+  <wsdl:portType name="FinanceiroPortType">
+    <wsdl:operation name="cadastrarPaciente">
+      <wsdl:input message="tns:cadastrarPacienteIn"/>
+      <wsdl:output message="tns:cadastrarPacienteOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="registrarAtendimento">
+      <wsdl:input message="tns:registrarAtendimentoIn"/>
+      <wsdl:output message="tns:registrarAtendimentoOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="consultarStatusFinanceiro">
+      <wsdl:input message="tns:consultarStatusFinanceiroIn"/>
+      <wsdl:output message="tns:consultarStatusFinanceiroOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="atualizarStatusFinanceiro">
+      <wsdl:input message="tns:atualizarStatusFinanceiroIn"/>
+      <wsdl:output message="tns:atualizarStatusFinanceiroOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="consultarFaturamento">
+      <wsdl:input message="tns:consultarFaturamentoIn"/>
+      <wsdl:output message="tns:consultarFaturamentoOut"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <!-- ============ BINDING SOAP 1.1 ============ -->
+  <wsdl:binding name="FinanceiroBinding" type="tns:FinanceiroPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="cadastrarPaciente">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/cadastrarPaciente"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="registrarAtendimento">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/registrarAtendimento"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarStatusFinanceiro">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/consultarStatusFinanceiro"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="atualizarStatusFinanceiro">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/atualizarStatusFinanceiro"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarFaturamento">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/consultarFaturamento"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <!-- ============ SERVICE ============ -->
+  <wsdl:service name="FinanceiroService">
+    <wsdl:port name="FinanceiroPort" binding="tns:FinanceiroBinding">
+      <soap:address location="http://localhost:8001/soap"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
