@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema Financeiro — SOAP (Entrega 4)</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --line: #334155; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; --err: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, Segoe UI, sans-serif; padding: 24px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 22px; }
+  header a { color: var(--accent); text-decoration: none; font-size: 14px; }
+  .badge { background: var(--accent); color: #082f49; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tabs button { background: var(--card); color: var(--text); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .tabs button.ativa { background: var(--accent); color: #082f49; font-weight: 700; border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 320px 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card h2 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .enviar { margin-top: 16px; width: 100%; background: var(--ok); color: #052e16; font-weight: 700; border: 0; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 12.5px; overflow: auto; max-height: 480px; white-space: pre-wrap; word-break: break-word; }
+  .status { margin-top: 8px; font-size: 13px; }
+  .status.ok { color: var(--ok); } .status.err { color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">ENTREGA 4</span>
+  <h1>Sistema Financeiro — Web Service SOAP</h1>
+  <a href="/soap?wsdl" target="_blank">Abrir WSDL</a>
+  <a href="http://localhost:8000/ui" target="_blank">Ir para a Entrega 5 (REST)</a>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="grid">
+  <div class="card">
+    <h2 id="tituloOp">Parâmetros</h2>
+    <div id="campos"></div>
+    <button class="enviar" onclick="enviar()">Enviar requisição SOAP</button>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="card">
+    <h2>Envelope de requisição (Header + Body)</h2>
+    <pre id="reqPre">—</pre>
+  </div>
+  <div class="card">
+    <h2>Envelope de resposta</h2>
+    <pre id="respPre">—</pre>
+  </div>
+</div>
+
+<script>
+const TNS = "http://financeiro.interoperabilidade/soap";
+
+const OPS = {
+  cadastrarPaciente: {
+    rotulo: "1. cadastrarPaciente",
+    campos: [
+      ["cpf", "CPF", "98765432100"],
+      ["nome", "Nome", "MARIA DEMO SOAP"],
+      ["data_nasc", "Data de nascimento", "1985-03-20"],
+      ["telefone", "Telefone", "47988887777"],
+      ["email", "E-mail", "maria@demo.com"],
+    ],
+  },
+  registrarAtendimento: {
+    rotulo: "2. registrarAtendimento",
+    campos: [
+      ["id_atendimento", "ID do atendimento", "901"],
+      ["cpf_paciente", "CPF do paciente", "98765432100"],
+      ["data_atendimento", "Data", "2026-06-12"],
+      ["tipo_atendimento", "Tipo", "CONSULTA"],
+      ["cid", "CID", "I10"],
+      ["codigo_tuss", "Código TUSS", "30601039"],
+      ["convenio", "Convênio", "PARTICULAR"],
+      ["qtd_medicamentos", "Qtd. medicamentos", "2"],
+      ["valor_total", "Valor total", "250.00"],
+    ],
+  },
+  consultarStatusFinanceiro: {
+    rotulo: "3. consultarStatusFinanceiro",
+    campos: [["cpf", "CPF", "98765432100"]],
+  },
+  atualizarStatusFinanceiro: {
+    rotulo: "4. atualizarStatusFinanceiro",
+    campos: [
+      ["cpf", "CPF", "98765432100"],
+      ["status_financeiro", "Status (REGULAR/PENDENTE/BLOQUEADO)", "BLOQUEADO"],
+      ["qtd_pendencias", "Qtd. pendências", "4"],
+      ["valor_total_pendente", "Valor pendente", "3200.50"],
+      ["observacao", "Observação", "Bloqueado via SOAP na demo"],
+    ],
+  },
+  consultarFaturamento: {
+    rotulo: "5. consultarFaturamento",
+    campos: [["cpf", "CPF", "98765432100"]],
+  },
+};
+
+let opAtual = "cadastrarPaciente";
+
+function montarTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  for (const [nome, cfg] of Object.entries(OPS)) {
+    const b = document.createElement("button");
+    b.textContent = cfg.rotulo;
+    b.className = nome === opAtual ? "ativa" : "";
+    b.onclick = () => { opAtual = nome; montarTabs(); montarCampos(); atualizarEnvelope(); };
+    tabs.appendChild(b);
+  }
+}
+
+function montarCampos() {
+  const div = document.getElementById("campos");
+  document.getElementById("tituloOp").textContent = OPS[opAtual].rotulo;
+  div.innerHTML = "";
+  for (const [id, rotulo, padrao] of OPS[opAtual].campos) {
+    const l = document.createElement("label");
+    l.textContent = rotulo;
+    const i = document.createElement("input");
+    i.id = "f_" + id;
+    i.value = padrao;
+    i.oninput = atualizarEnvelope;
+    div.appendChild(l);
+    div.appendChild(i);
+  }
+}
+
+function escapar(v) {
+  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function montarEnvelope() {
+  const linhas = OPS[opAtual].campos
+    .map(([id]) => `      <fin:${id}>${escapar(document.getElementById("f_" + id).value)}</fin:${id}>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
+               xmlns:fin="${TNS}">
+  <soap:Header>
+    <fin:RequestId>ui-${Date.now()}</fin:RequestId>
+  </soap:Header>
+  <soap:Body>
+    <fin:${opAtual}>
+${linhas}
+    </fin:${opAtual}>
+  </soap:Body>
+</soap:Envelope>`;
+}
+
+function atualizarEnvelope() {
+  document.getElementById("reqPre").textContent = montarEnvelope();
+}
+
+async function enviar() {
+  const status = document.getElementById("status");
+  const respPre = document.getElementById("respPre");
+  const corpo = montarEnvelope();
+  document.getElementById("reqPre").textContent = corpo;
+  status.textContent = "Enviando...";
+  status.className = "status";
+  try {
+    const r = await fetch("/soap", {
+      method: "POST",
+      headers: { "Content-Type": "text/xml; charset=utf-8", "SOAPAction": `${TNS}/${opAtual}` },
+      body: corpo,
+    });
+    const texto = await r.text();
+    respPre.textContent = texto;
+    const fault = texto.includes("<soap:Fault>") || texto.includes(":Fault>");
+    status.textContent = fault ? `SOAP Fault (HTTP ${r.status})` : `Sucesso (HTTP ${r.status})`;
+    status.className = "status " + (fault ? "err" : "ok");
+  } catch (erro) {
+    respPre.textContent = String(erro);
+    status.textContent = "Erro de rede — o servidor SOAP (porta 8001) está de pé?";
+    status.className = "status err";
+  }
+}
+
+montarTabs();
+montarCampos();
+atualizarEnvelope();
+</script>
+</body>
+</html>
