@@ -14,7 +14,6 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from xml.dom import minidom
 
 DIR_SAIDA = Path(__file__).resolve().parent / "saida"
 ARQ_PACIENTES = DIR_SAIDA / "pacientes.xml"
@@ -39,9 +38,18 @@ def _carregar(arquivo: Path, raiz: str) -> ET.Element:
 
 def _salvar(root: ET.Element, arquivo: Path) -> None:
     DIR_SAIDA.mkdir(parents=True, exist_ok=True)
-    bruto = ET.tostring(root, encoding="unicode")
-    bonito = minidom.parseString(bruto).toprettyxml(indent="  ")
-    arquivo.write_text(bonito, encoding="utf-8")
+    _limpar_whitespace(root)
+    ET.indent(root, space="  ")
+    ET.ElementTree(root).write(arquivo, encoding="utf-8", xml_declaration=True)
+
+
+def _limpar_whitespace(elem: ET.Element) -> None:
+    if elem.text is not None and not elem.text.strip():
+        elem.text = None
+    if elem.tail is not None and not elem.tail.strip():
+        elem.tail = None
+    for filho in list(elem):
+        _limpar_whitespace(filho)
 
 
 def _texto(elem: ET.Element, tag: str, default: str = "") -> str:
