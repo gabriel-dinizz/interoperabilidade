@@ -19,6 +19,7 @@ from lxml import etree
 
 import armazenamento
 import armazenamento_soap
+import importador_atendimento
 from governanca import audit_middleware, logger
 
 SOAP_ENV = "http://schemas.xmlsoap.org/soap/envelope/"
@@ -109,19 +110,25 @@ def _fault(codigo: str, mensagem: str) -> Response:
 
 # ─── Operacoes (Body -> elemento de resposta) ───────────────────────────────
 
-def op_cadastrar_paciente(req: etree._Element) -> etree._Element:
-    cpf, nome = _txt(req, "cpf"), _txt(req, "nome")
-    if not cpf or not nome:
-        raise SoapFault("Client", "Campos obrigatorios: cpf e nome")
-    criado = armazenamento.registrar_paciente({
-        "cpf": cpf,
-        "nome": nome,
-        "data_nasc": _txt(req, "data_nasc"),
-        "telefone": _txt(req, "telefone"),
-        "email": _txt(req, "email"),
-    })
-    resp = etree.Element(f"{{{TNS}}}cadastrarPacienteResponse", nsmap={"fin": TNS})
-    _el(resp, "mensagem", "Paciente cadastrado" if criado else "Paciente ja cadastrado (idempotente)")
+def op_importar_pacientes_atendimento(req: etree._Element) -> etree._Element:
+    base_url = _txt(req, "atendimento_base_url") or None
+    try:
+        resultado = importador_atendimento.importar_pacientes(base_url)
+    except importador_atendimento.ImportacaoAtendimentoErro as exc:
+        raise SoapFault("Server", str(exc))
+
+    resp = etree.Element(f"{{{TNS}}}importarPacientesAtendimentoResponse", nsmap={"fin": TNS})
+    _el(resp, "mensagem", "Importacao de pacientes concluida")
+    for campo in (
+        "origem",
+        "total_recebidos",
+        "criados",
+        "atualizados",
+        "existentes",
+        "ignorados",
+        "duracao_ms",
+    ):
+        _el(resp, campo, resultado[campo])
     return resp
 
 
@@ -191,7 +198,7 @@ def op_consultar_faturamento(req: etree._Element) -> etree._Element:
 
 
 OPERACOES = {
-    "cadastrarPaciente": op_cadastrar_paciente,
+    "importarPacientesAtendimento": op_importar_pacientes_atendimento,
     "registrarAtendimento": op_registrar_atendimento,
     "consultarStatusFinanceiro": op_consultar_status,
     "atualizarStatusFinanceiro": op_atualizar_status,

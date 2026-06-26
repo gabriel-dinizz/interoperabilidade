@@ -49,34 +49,96 @@ def _texto(elem: ET.Element, tag: str, default: str = "") -> str:
     return (filho.text or "") if filho is not None else default
 
 
-# ─── Pacientes (Receber + Enviar) ────────────────────────────────────────────
+# ─── Pacientes (Importar + Enviar) ───────────────────────────────────────────
 
-def registrar_paciente(dados: dict[str, Any]) -> bool:
-    """Insere/atualiza um paciente. Retorna True se foi criado agora.
-
-    Idempotente: se o CPF ja existir, mantem o cadastro e devolve False.
-    """
-    root = _carregar(ARQ_PACIENTES, "pacientes")
-    cpf = str(dados["cpf"])
-
-    for paciente in root.findall("paciente"):
-        if _texto(paciente, "cpf") == cpf:
-            return False  # ja existe -> idempotente
-
-    paciente = ET.SubElement(root, "paciente")
-    campos = {
-        "cpf": cpf,
+def _campos_cadastrais(dados: dict[str, Any]) -> dict[str, str]:
+    return {
+        "cpf": str(dados.get("cpf") or "").replace(".", "").replace("-", ""),
         "nome": dados.get("nome") or "",
         "data_nasc": dados.get("data_nasc") or "",
         "telefone": dados.get("telefone") or "",
         "email": dados.get("email") or "",
-        **STATUS_PADRAO,
     }
-    for tag, valor in campos.items():
-        ET.SubElement(paciente, tag).text = str(valor)
 
+
+def _aplicar_campos(paciente: ET.Element, campos: dict[str, str]) -> bool:
+    alterou = False
+    for tag, valor in campos.items():
+        elem = paciente.find(tag)
+        if elem is None:
+            elem = ET.SubElement(paciente, tag)
+            alterou = True
+        if (elem.text or "") != str(valor):
+            elem.text = str(valor)
+            alterou = True
+    return alterou
+
+
+def importar_paciente(dados: dict[str, Any]) -> str:
+    """Importa um paciente vindo do Atendimento.
+
+    Retorna: criado, atualizado, existente ou ignorado. Em pacientes ja
+    existentes, atualiza apenas dados cadastrais e preserva status financeiro.
+    """
+    root = _carregar(ARQ_PACIENTES, "pacientes")
+    campos = _campos_cadastrais(dados)
+    cpf = campos["cpf"]
+    if len(cpf) != 11 or not cpf.isdigit() or not campos["nome"]:
+        return "ignorado"
+
+    for paciente in root.findall("paciente"):
+        if _texto(paciente, "cpf") == cpf:
+            if _aplicar_campos(paciente, campos):
+                _salvar(root, ARQ_PACIENTES)
+                return "atualizado"
+            return "existente"
+
+    paciente = ET.SubElement(root, "paciente")
+    _aplicar_campos(paciente, {**campos, **STATUS_PADRAO})
     _salvar(root, ARQ_PACIENTES)
-    return True
+    return "criado"
+
+
+def importar_pacientes(pacientes: list[dict[str, Any]]) -> dict[str, int]:
+    resumo = {"criados": 0, "atualizados": 0, "existentes": 0, "ignorados": 0}
+    for paciente in pacientes:
+        resultado = importar_paciente(paciente)
+        if resultado == "criado":
+            resumo["criados"] += 1
+        elif resultado == "atualizado":
+            resumo["atualizados"] += 1
+        elif resultado == "existente":
+            resumo["existentes"] += 1
+        else:
+            resumo["ignorados"] += 1
+    return resumo
+
+
+def registrar_paciente(dados: dict[str, Any]) -> bool:
+    """Compatibilidade interna: cria se nao existir, sem sobrescrever status."""
+    return importar_paciente(dados) == "criado"
+
+
+def listar_pacientes() -> list[dict[str, Any]]:
+    if not ARQ_PACIENTES.exists():
+        return []
+
+    root = ET.parse(ARQ_PACIENTES).getroot()
+    pacientes = []
+    for paciente in root.findall("paciente"):
+        pacientes.append({
+            "cpf": _texto(paciente, "cpf"),
+            "nome": _texto(paciente, "nome"),
+            "data_nasc": _texto(paciente, "data_nasc") or None,
+            "telefone": _texto(paciente, "telefone") or None,
+            "email": _texto(paciente, "email") or None,
+            "status_financeiro": _texto(paciente, "status_financeiro", "REGULAR"),
+            "permite_atendimento": _texto(paciente, "permite_atendimento", "S"),
+            "qtd_pendencias": int(_texto(paciente, "qtd_pendencias", "0")),
+            "valor_total_pendente": float(_texto(paciente, "valor_total_pendente", "0")),
+            "observacao": _texto(paciente, "observacao", "Sem pendencias"),
+        })
+    return pacientes
 
 
 def obter_status(cpf: str) -> dict[str, Any] | None:

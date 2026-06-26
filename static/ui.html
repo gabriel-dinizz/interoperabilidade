@@ -380,14 +380,14 @@
     <div class="topbar">
       <div>
         <h1>Sistema Financeiro &middot; REST/XML</h1>
-        <p>Demonstracao academica: o Atendimento chama o Financeiro por REST (JSON no fio); o Financeiro guarda tudo em XML. Tres capacidades: Receber, Enviar e Benchmark.</p>
+        <p>Demonstracao academica: o Financeiro importa cadastros do Atendimento, responde status financeiro e guarda tudo em XML.</p>
       </div>
     </div>
   </header>
 
   <main>
     <section class="panel flow" aria-label="Fluxo conceitual">
-      <div><strong>1. Receber paciente</strong><span>POST /api/pacientes &middot; vira XML em saida/.</span></div>
+      <div><strong>1. Importar pacientes</strong><span>POST /api/importar-pacientes-atendimento &middot; busca /api/pacientes no Atendimento.</span></div>
       <div><strong>2. Enviar status</strong><span>GET status-financeiro &middot; le o XML e responde JSON.</span></div>
       <div><strong>3. Receber atendimento</strong><span>POST /api/atendimentos &middot; faturamento em XML.</span></div>
       <div><strong>4. Benchmark</strong><span>Mede geracao, leitura e validacao XML.</span></div>
@@ -395,24 +395,17 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span class="step">Receber</span>
-        <h2>Novo paciente &middot; POST /api/pacientes</h2>
+        <span class="step">Importar</span>
+        <h2>Pacientes do Atendimento &middot; POST /api/importar-pacientes-atendimento</h2>
       </div>
       <p class="muted" style="margin-bottom: 12px;">
-        O Atendimento avisa que cadastrou um paciente. O Financeiro persiste em <code>saida/pacientes.xml</code> com status inicial REGULAR. Idempotente: reenviar o mesmo CPF responde 200 sem erro.
+        O Financeiro consulta a API do Atendimento e importa os pacientes para <code>saida/pacientes.xml</code>. Pacientes novos entram como REGULAR; pacientes existentes preservam status e pendencias.
       </p>
       <div class="form-row">
-        <div class="field"><label for="pCpf">CPF</label><input id="pCpf" value="06156977392"></div>
-        <div class="field" style="grid-column: span 2;"><label for="pNome">Nome</label><input id="pNome" value="JOAO AIRTON GOMES DE SOUSA"></div>
-        <div></div>
+        <div class="field" style="grid-column: span 3;"><label for="pAtendimentoUrl">URL base do Atendimento</label><input id="pAtendimentoUrl" value="http://10.8.0.7:5002"></div>
+        <button id="btnPaciente">Importar</button>
       </div>
-      <div class="form-row" style="margin-top:12px;">
-        <div class="field"><label for="pNasc">Data nasc.</label><input id="pNasc" value="1990-05-15"></div>
-        <div class="field"><label for="pTel">Telefone</label><input id="pTel" value="47999999999"></div>
-        <div class="field"><label for="pEmail">Email</label><input id="pEmail" value="joao@email.com"></div>
-        <button id="btnPaciente">Enviar</button>
-      </div>
-      <div id="pacienteResult" class="result empty">Preencha os dados e envie.</div>
+      <div id="pacienteResult" class="result empty">Informe a URL do Atendimento e importe.</div>
     </section>
 
     <section class="panel">
@@ -564,27 +557,29 @@
       el.innerHTML = html;
     }
 
-    // ─── Receber: novo paciente ──────────────────────────────────────────────
+    // ─── Importar: pacientes do Atendimento ─────────────────────────────────
     async function enviarPaciente() {
       const payload = {
-        cpf: $("pCpf").value.trim(),
-        nome: $("pNome").value.trim(),
-        data_nasc: $("pNasc").value.trim() || null,
-        telefone: $("pTel").value.trim() || null,
-        email: $("pEmail").value.trim() || null,
+        atendimento_base_url: $("pAtendimentoUrl").value.trim() || null,
       };
-      const { ok, status, body } = await call("/api/pacientes", {
+      const { ok, status, body } = await call("/api/importar-pacientes-atendimento", {
         method: "POST", body: JSON.stringify(payload),
       });
       if (!ok) {
         setResult($("pacienteResult"), "bad", `Erro ${status}: ${JSON.stringify(body)}`);
         return;
       }
-      $("sCpf").value = payload.cpf;
-      $("aCpf").value = payload.cpf;
       setResult($("pacienteResult"), "ok", `
         <b>Resposta:</b> <span class="pill ok">${body.mensagem}</span><br>
-        <span class="muted">CPF <code>${payload.cpf}</code> persistido em <code>saida/pacientes.xml</code> com status inicial REGULAR.</span>
+        <span class="muted">
+          Origem <code>${body.origem}</code> &middot;
+          recebidos ${body.total_recebidos} &middot;
+          criados ${body.criados} &middot;
+          atualizados ${body.atualizados} &middot;
+          existentes ${body.existentes} &middot;
+          ignorados ${body.ignorados} &middot;
+          ${fmtMs(body.duracao_ms)}
+        </span>
       `);
     }
 

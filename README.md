@@ -1,12 +1,14 @@
 # Sistema Financeiro — API REST/XML
 
 Este servico representa o **Sistema Financeiro** no estudo de interoperabilidade.
-Ele e *chamado* pelo Sistema de Atendimento (que inicia todas as integracoes) e
-roda **atras de VPN**. Por isso a superficie e minima: **tres capacidades**.
+Ele roda **atras de VPN** e mantem a base financeira em XML. O cadastro de
+pacientes nao e mais empurrado pelo Atendimento: o Financeiro importa os
+pacientes consultando a API do Atendimento.
 
 | Capacidade | Endpoint(s) | Papel |
 | --- | --- | --- |
-| **Receber** | `POST /api/pacientes`, `POST /api/atendimentos` | Recebe cadastro de paciente e finalizacao de atendimento |
+| **Importar** | `POST /api/importar-pacientes-atendimento`, `GET /api/pacientes` | Busca cadastros no Atendimento e lista a base importada |
+| **Receber** | `POST /api/atendimentos` | Recebe finalizacao de atendimento para faturamento |
 | **Enviar** | `GET /api/pacientes/{cpf}/status-financeiro` | Devolve o status financeiro do paciente |
 | **Benchmark** | `POST /api/benchmark` | Mede desempenho do XML (uso academico) |
 
@@ -42,15 +44,24 @@ ouvindo em todas as interfaces e divulgue o IP da sua VPN:
 
 ## Contrato (visao do Atendimento)
 
-### Receber — novo paciente
-`POST /api/pacientes`
+### Importar — pacientes do Atendimento
+`POST /api/importar-pacientes-atendimento`
 ```json
-{ "cpf": "06156977392", "nome": "JOAO AIRTON GOMES DE SOUSA",
-  "data_nasc": "1990-05-15", "telefone": "47999999999", "email": "joao@email.com" }
+{ "atendimento_base_url": "http://10.8.0.7:5002" }
 ```
-Resposta: `{ "mensagem": "Paciente cadastrado" }`.
-`data_nasc`, `telefone` e `email` podem chegar como `null`. Reenviar o mesmo CPF
-responde `200` sem erro (idempotente).
+
+Resposta:
+```json
+{ "mensagem": "Importacao de pacientes concluida", "origem": "http://10.8.0.7:5002",
+  "total_recebidos": 12, "criados": 2, "atualizados": 1,
+  "existentes": 9, "ignorados": 0, "duracao_ms": 38.4 }
+```
+
+Pacientes novos entram como `REGULAR`, sem pendencias. Pacientes ja existentes
+tem apenas dados cadastrais atualizados; status financeiro, pendencias e
+permissao de atendimento sao preservados.
+
+`POST /api/pacientes` foi desativado para cadastro direto e responde `410`.
 
 ### Enviar — status financeiro
 `GET /api/pacientes/{cpf}/status-financeiro`
@@ -77,9 +88,9 @@ Resposta: `{ "mensagem": "Atendimento recebido para faturamento", "id_atendiment
 ## Exemplos
 
 ```bash
-curl -X POST http://localhost:8000/api/pacientes \
+curl -X POST http://localhost:8000/api/importar-pacientes-atendimento \
   -H "Content-Type: application/json" \
-  -d '{"cpf":"06156977392","nome":"JOAO","data_nasc":null,"telefone":null,"email":null}'
+  -d '{"atendimento_base_url":"http://10.8.0.7:5002"}'
 
 curl http://localhost:8000/api/pacientes/06156977392/status-financeiro
 ```
@@ -91,6 +102,7 @@ curl http://localhost:8000/api/pacientes/06156977392/status-financeiro
 | Service Interface (REST) | `api.py` |
 | Contrato JSON (Pydantic) | `contratos_api.py` |
 | Persistencia XML | `armazenamento.py` (`saida/pacientes.xml`, `saida/faturamento.xml`) |
+| Importacao do Atendimento | `importador_atendimento.py` |
 | Auditoria | `governanca.py` (`X-Request-Id` + log) |
 | Pipeline XML do benchmark | `gerador.py`, `leitor.py`, `validador.py`, `modelos.py` |
 | Dados ficticios | `_dados_ficticios.py` |

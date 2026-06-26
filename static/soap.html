@@ -61,14 +61,10 @@
 const TNS = "http://financeiro.interoperabilidade/soap";
 
 const OPS = {
-  cadastrarPaciente: {
-    rotulo: "1. cadastrarPaciente",
+  importarPacientesAtendimento: {
+    rotulo: "1. importarPacientesAtendimento",
     campos: [
-      ["cpf", "CPF", "98765432100"],
-      ["nome", "Nome", "MARIA DEMO SOAP"],
-      ["data_nasc", "Data de nascimento", "1985-03-20"],
-      ["telefone", "Telefone", "47988887777"],
-      ["email", "E-mail", "maria@demo.com"],
+      ["atendimento_base_url", "URL base do Atendimento", "http://10.8.0.7:5002"],
     ],
   },
   registrarAtendimento: {
@@ -105,7 +101,7 @@ const OPS = {
   },
 };
 
-let opAtual = "cadastrarPaciente";
+let opAtual = "importarPacientesAtendimento";
 
 function montarTabs() {
   const tabs = document.getElementById("tabs");

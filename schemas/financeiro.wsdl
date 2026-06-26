@@ -11,18 +11,21 @@
     <xs:schema targetNamespace="http://financeiro.interoperabilidade/soap"
                elementFormDefault="qualified">
 
-      <xs:element name="cadastrarPaciente">
+      <xs:element name="importarPacientesAtendimento">
         <xs:complexType><xs:sequence>
-          <xs:element name="cpf" type="xs:string"/>
-          <xs:element name="nome" type="xs:string"/>
-          <xs:element name="data_nasc" type="xs:string" minOccurs="0"/>
-          <xs:element name="telefone" type="xs:string" minOccurs="0"/>
-          <xs:element name="email" type="xs:string" minOccurs="0"/>
+          <xs:element name="atendimento_base_url" type="xs:string" minOccurs="0"/>
         </xs:sequence></xs:complexType>
       </xs:element>
-      <xs:element name="cadastrarPacienteResponse">
+      <xs:element name="importarPacientesAtendimentoResponse">
         <xs:complexType><xs:sequence>
           <xs:element name="mensagem" type="xs:string"/>
+          <xs:element name="origem" type="xs:string"/>
+          <xs:element name="total_recebidos" type="xs:int"/>
+          <xs:element name="criados" type="xs:int"/>
+          <xs:element name="atualizados" type="xs:int"/>
+          <xs:element name="existentes" type="xs:int"/>
+          <xs:element name="ignorados" type="xs:int"/>
+          <xs:element name="duracao_ms" type="xs:decimal"/>
         </xs:sequence></xs:complexType>
       </xs:element>
 
@@ -106,8 +109,8 @@
   </wsdl:types>
 
   <!-- ============ MESSAGES ============ -->
-  <wsdl:message name="cadastrarPacienteIn"><wsdl:part name="parameters" element="tns:cadastrarPaciente"/></wsdl:message>
-  <wsdl:message name="cadastrarPacienteOut"><wsdl:part name="parameters" element="tns:cadastrarPacienteResponse"/></wsdl:message>
+  <wsdl:message name="importarPacientesAtendimentoIn"><wsdl:part name="parameters" element="tns:importarPacientesAtendimento"/></wsdl:message>
+  <wsdl:message name="importarPacientesAtendimentoOut"><wsdl:part name="parameters" element="tns:importarPacientesAtendimentoResponse"/></wsdl:message>
   <wsdl:message name="registrarAtendimentoIn"><wsdl:part name="parameters" element="tns:registrarAtendimento"/></wsdl:message>
   <wsdl:message name="registrarAtendimentoOut"><wsdl:part name="parameters" element="tns:registrarAtendimentoResponse"/></wsdl:message>
   <wsdl:message name="consultarStatusFinanceiroIn"><wsdl:part name="parameters" element="tns:consultarStatusFinanceiro"/></wsdl:message>
@@ -119,9 +122,9 @@
 
   <!-- ============ PORTTYPE: as 5 operacoes ============ -->
   <wsdl:portType name="FinanceiroPortType">
-    <wsdl:operation name="cadastrarPaciente">
-      <wsdl:input message="tns:cadastrarPacienteIn"/>
-      <wsdl:output message="tns:cadastrarPacienteOut"/>
+    <wsdl:operation name="importarPacientesAtendimento">
+      <wsdl:input message="tns:importarPacientesAtendimentoIn"/>
+      <wsdl:output message="tns:importarPacientesAtendimentoOut"/>
     </wsdl:operation>
     <wsdl:operation name="registrarAtendimento">
       <wsdl:input message="tns:registrarAtendimentoIn"/>
@@ -144,8 +147,8 @@
   <!-- ============ BINDING SOAP 1.1 ============ -->
   <wsdl:binding name="FinanceiroBinding" type="tns:FinanceiroPortType">
     <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
-    <wsdl:operation name="cadastrarPaciente">
-      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/cadastrarPaciente"/>
+    <wsdl:operation name="importarPacientesAtendimento">
+      <soap:operation soapAction="http://financeiro.interoperabilidade/soap/importarPacientesAtendimento"/>
       <wsdl:input><soap:body use="literal"/></wsdl:input>
       <wsdl:output><soap:body use="literal"/></wsdl:output>
     </wsdl:operation>

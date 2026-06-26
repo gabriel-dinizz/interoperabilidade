@@ -57,15 +57,11 @@ def chamar(nome: str, operacao_xml: str, esperado: str) -> bool:
 def main() -> int:
     resultados = [
         chamar(
-            "cadastrarPaciente",
-            f"""    <fin:cadastrarPaciente>
-      <fin:cpf>{CPF_DEMO}</fin:cpf>
-      <fin:nome>MARIA DEMO SOAP</fin:nome>
-      <fin:data_nasc>1985-03-20</fin:data_nasc>
-      <fin:telefone>47988887777</fin:telefone>
-      <fin:email>maria@demo.com</fin:email>
-    </fin:cadastrarPaciente>""",
-            "Paciente",  # "Paciente cadastrado" ou "ja cadastrado" (idempotente)
+            "importarPacientesAtendimento",
+            """    <fin:importarPacientesAtendimento>
+      <fin:atendimento_base_url>http://127.0.0.1:5002</fin:atendimento_base_url>
+    </fin:importarPacientesAtendimento>""",
+            "Importacao de pacientes concluida",
         ),
         chamar(
             "registrarAtendimento",

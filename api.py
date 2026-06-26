@@ -1,9 +1,10 @@
 """API REST do Sistema Financeiro (papel: callee atras de VPN).
 
-JSON no fio, XML internamente. Tres capacidades, nada alem disso:
+JSON no fio, XML internamente. O Financeiro importa pacientes do Atendimento
+e depois responde status financeiro e recebe atendimentos para faturamento.
 
-  Receber   POST /api/pacientes
-            POST /api/atendimentos
+  Importar  POST /api/importar-pacientes-atendimento
+  Receber   POST /api/atendimentos
   Enviar    GET  /api/pacientes/{cpf}/status-financeiro
   Benchmark POST /api/benchmark   (uso academico)
 """
@@ -14,12 +15,13 @@ import time
 from pathlib import Path
 from statistics import mean
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 import armazenamento
 import comparativo
+import importador_atendimento
 from contratos_api import (
     AtendimentoIn,
     AtendimentoResponse,
@@ -30,8 +32,8 @@ from contratos_api import (
     ComparativoBenchmarkRequest,
     ComparativoLimitesRequest,
     HealthResponse,
-    MensagemResponse,
-    PacienteIn,
+    ImportarPacientesRequest,
+    ImportarPacientesResponse,
     StatusFinanceiroOut,
 )
 from gerador import gerar_registros, gerar_status_financeiro
@@ -48,8 +50,8 @@ app = FastAPI(
     title="Sistema Financeiro - REST/XML",
     version=API_VERSION,
     description=(
-        "Servico Financeiro chamado pelo Sistema de Atendimento. JSON no fio, "
-        "XML internamente. Capacidades: Receber, Enviar, Benchmark."
+        "Servico Financeiro com importacao de pacientes do Atendimento, "
+        "consulta de status financeiro e recebimento de faturamento."
     ),
 )
 app.add_middleware(
@@ -84,17 +86,48 @@ def health() -> HealthResponse:
     return HealthResponse(status="ok", servico=SERVICE_NAME, versao=API_VERSION)
 
 
+# ─── Importar pacientes do Atendimento ───────────────────────────────────────
+
+@app.get("/api/pacientes", tags=["importar"])
+def listar_pacientes_financeiro() -> dict[str, object]:
+    """Lista os pacientes ja importados para a base XML do Financeiro."""
+    pacientes = armazenamento.listar_pacientes()
+    return {"pacientes": pacientes, "total": len(pacientes)}
+
+
+@app.post("/api/pacientes", tags=["importar"])
+def receber_paciente_desativado():
+    """Cadastro direto desativado: o Financeiro importa do Atendimento."""
+    return JSONResponse(
+        status_code=410,
+        content={
+            "erro": "Cadastro direto de paciente desativado",
+            "orientacao": "Use POST /api/importar-pacientes-atendimento para importar da API do Atendimento.",
+        },
+    )
+
+
+@app.post(
+    "/api/importar-pacientes-atendimento",
+    response_model=ImportarPacientesResponse,
+    tags=["importar"],
+)
+def importar_pacientes_atendimento(
+    payload: ImportarPacientesRequest = Body(default=ImportarPacientesRequest()),
+):
+    """Busca /api/pacientes no Atendimento e importa/atualiza a base financeira."""
+    try:
+        resultado = importador_atendimento.importar_pacientes(payload.atendimento_base_url)
+    except importador_atendimento.ImportacaoAtendimentoErro as exc:
+        return JSONResponse(status_code=502, content={"erro": str(exc)})
+
+    return ImportarPacientesResponse(
+        mensagem="Importacao de pacientes concluida",
+        **resultado,
+    )
+
+
 # ─── Receber ─────────────────────────────────────────────────────────────────
-
-@app.post("/api/pacientes", response_model=MensagemResponse, tags=["receber"])
-def receber_paciente(paciente: PacienteIn) -> MensagemResponse:
-    """Recebe um novo paciente do Atendimento e persiste em XML.
-
-    Idempotente: se o CPF ja existir, responde 200 sem erro.
-    """
-    armazenamento.registrar_paciente(paciente.model_dump())
-    return MensagemResponse(mensagem="Paciente cadastrado")
-
 
 @app.post("/api/atendimentos", response_model=AtendimentoResponse, tags=["receber"])
 def receber_atendimento(atendimento: AtendimentoIn) -> AtendimentoResponse:

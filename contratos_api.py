@@ -3,8 +3,9 @@
 JSON no fio (compativel com o Sistema de Atendimento); XML internamente
 (persistencia em `saida/` via `armazenamento.py`).
 
-Tres capacidades:
-  - Receber  -> POST /api/pacientes, POST /api/atendimentos
+Capacidades principais:
+  - Importar -> POST /api/importar-pacientes-atendimento
+  - Receber  -> POST /api/atendimentos
   - Enviar   -> GET  /api/pacientes/{cpf}/status-financeiro
   - Benchmark-> POST /api/benchmark
 """
@@ -16,7 +17,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-# ─── Receber: novo paciente ──────────────────────────────────────────────────
+# ─── Importar: pacientes do Atendimento ──────────────────────────────────────
 
 class PacienteIn(BaseModel):
     cpf: str = Field(min_length=1, max_length=14)
@@ -30,6 +31,36 @@ class PacienteIn(BaseModel):
 
 class MensagemResponse(BaseModel):
     mensagem: str
+
+
+class ImportarPacientesRequest(BaseModel):
+    atendimento_base_url: str | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ImportarPacientesResponse(BaseModel):
+    mensagem: str
+    origem: str
+    total_recebidos: int
+    criados: int
+    atualizados: int
+    existentes: int
+    ignorados: int
+    duracao_ms: float
+
+
+class PacienteFinanceiroOut(BaseModel):
+    cpf: str
+    nome: str
+    data_nasc: str | None = None
+    telefone: str | None = None
+    email: str | None = None
+    status_financeiro: Literal["REGULAR", "PENDENTE", "BLOQUEADO"]
+    permite_atendimento: Literal["S", "N", "E"]
+    qtd_pendencias: int
+    valor_total_pendente: float
+    observacao: str
 
 
 # ─── Enviar: status financeiro ───────────────────────────────────────────────
