@@ -9,7 +9,7 @@ pacientes consultando a API do Atendimento.
 | --- | --- | --- |
 | **Importar** | `POST /api/importar-pacientes-atendimento`, `GET /api/pacientes` | Busca cadastros no Atendimento e lista a base importada |
 | **Receber** | `POST /api/atendimentos` | Recebe finalizacao de atendimento para faturamento |
-| **Enviar** | `GET /api/pacientes/{cpf}/status-financeiro` | Devolve o status financeiro do paciente |
+| **Status** | `GET /api/pacientes/{cpf}/status-financeiro`, `PUT /api/pacientes/{cpf}/status-financeiro` | Devolve e atualiza o status financeiro do paciente |
 | **Benchmark** | `POST /api/benchmark` | Mede desempenho do XML (uso academico) |
 
 **JSON no fio, XML internamente.** O contrato com o Atendimento e JSON; o estado
@@ -74,6 +74,28 @@ Se o paciente nao existir: `404` com `{ "erro": "Paciente nao encontrado" }`.
 
 `permite_atendimento`: `S` (abre qualquer atendimento), `E` (so EMERGENCIA),
 `N` (bloqueia qualquer atendimento).
+
+### Atualizar — status financeiro
+`PUT /api/pacientes/{cpf}/status-financeiro`
+```json
+{ "status_financeiro": "PENDENTE", "permite_atendimento": "E",
+  "qtd_pendencias": 2, "valor_total_pendente": 320.50,
+  "observacao": "Pendencia financeira - somente emergencia" }
+```
+
+Resposta: o mesmo formato do `GET`, ja com o novo status gravado no XML.
+
+Para o Atendimento consultar via REST, a URL base do Financeiro deve apontar para:
+
+```text
+http://10.8.0.5:8001
+```
+
+Endpoint final consultado pelo Atendimento:
+
+```text
+GET http://10.8.0.5:8001/api/pacientes/<cpf>/status-financeiro
+```
 
 ### Receber — finalizacao de atendimento
 `POST /api/atendimentos`

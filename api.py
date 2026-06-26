@@ -20,11 +20,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 import armazenamento
+import armazenamento_soap
 import comparativo
 import importador_atendimento
 from contratos_api import (
     AtendimentoIn,
     AtendimentoResponse,
+    AtualizarStatusFinanceiroRequest,
     BenchmarkAmostra,
     BenchmarkResumo,
     BenchmarkXmlRequest,
@@ -152,6 +154,28 @@ def enviar_status_financeiro(cpf: str):
     status = armazenamento.obter_status(cpf)
     if status is None:
         return JSONResponse(status_code=404, content={"erro": "Paciente nao encontrado"})
+    return StatusFinanceiroOut(**status)
+
+
+@app.put(
+    "/api/pacientes/{cpf}/status-financeiro",
+    response_model=StatusFinanceiroOut,
+    responses={404: {"description": "Paciente nao encontrado"}},
+    tags=["enviar"],
+)
+def atualizar_status_financeiro_rest(cpf: str, payload: AtualizarStatusFinanceiroRequest):
+    """Atualiza o status financeiro via REST e devolve o novo estado."""
+    ok = armazenamento_soap.atualizar_status(
+        cpf=cpf,
+        status_financeiro=payload.status_financeiro,
+        qtd_pendencias=payload.qtd_pendencias,
+        valor_total_pendente=payload.valor_total_pendente,
+        observacao=payload.observacao,
+        permite_atendimento=payload.permite_atendimento,
+    )
+    if not ok:
+        return JSONResponse(status_code=404, content={"erro": "Paciente nao encontrado"})
+    status = armazenamento.obter_status(cpf)
     return StatusFinanceiroOut(**status)
 
 

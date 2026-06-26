@@ -74,6 +74,16 @@ class StatusFinanceiroOut(BaseModel):
     observacao: str
 
 
+class AtualizarStatusFinanceiroRequest(BaseModel):
+    status_financeiro: Literal["REGULAR", "PENDENTE", "BLOQUEADO"]
+    permite_atendimento: Literal["S", "N", "E"] | None = None
+    qtd_pendencias: int = Field(default=0, ge=0)
+    valor_total_pendente: float = Field(default=0.0, ge=0)
+    observacao: str = ""
+
+    model_config = ConfigDict(extra="forbid")
+
+
 # ─── Receber: finalizacao de atendimento ─────────────────────────────────────
 
 class AtendimentoIn(BaseModel):
